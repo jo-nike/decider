@@ -28,7 +28,7 @@ def metric(client, line: str) -> float:
 def test_an_answer(start, fake):
     reply = ask(start())
     body = reply.json()
-    assert reply.status_code == 200 and body["model"] == "decider-p1"
+    assert reply.status_code == 200 and body["model"] == "decider-p2"
     assert body["answers"]["q"]["type"] == "noul" and 0 <= body["answers"]["q"]["noul"] <= 1
     assert body["usage"]["input_tokens"] > 0
     assert reply.headers["x-request-id"] == reply.headers["x-typesafe-request-id"]
@@ -271,7 +271,7 @@ def test_health_asks_basalt_nothing(start, fake):
     assert client.get("/health").json() == {
         "status": "ok",
         "version": "1.2.3",
-        "model": "decider-p1",
+        "model": "decider-p2",
         "basalt": None,
     }
     assert fake.looks == 0

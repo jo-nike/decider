@@ -24,7 +24,7 @@ curl -s http://localhost:47850/v1/systemone -H 'Content-Type: application/json' 
 The answer has this shape (the numbers are made up):
 
 ```json
-{"model": "decider-p1",
+{"model": "decider-p2",
  "answers": {
    "refund": {"type": "noul", "noul": 0.93},
    "team": {"type": "choice", "choice": "shipping", "confidence": 0.98,

@@ -2,6 +2,9 @@
 
 The quality figures belong to this exact text: tests/golden.json holds it byte for byte. Any change here is a
 new PROMPT_VERSION and needs a new measurement.
+
+p1  as first measured; JSON values were written as Python prints them ({'late': True})
+p2  JSON values are written as JSON ({"late": true}); nothing else changed
 """
 
 from __future__ import annotations
@@ -12,7 +15,7 @@ import string
 from dataclasses import dataclass
 from typing import Any
 
-PROMPT_VERSION = "p1"
+PROMPT_VERSION = "p2"
 
 SYSTEM = (
     "You are a decision engine. You read a state (a document, a log, a conversation, a record) "
@@ -26,15 +29,7 @@ DIGITS = list(string.digits)
 
 
 def value_text(value: Any) -> str:
-    """A state or an option's description as the model reads it.
-
-    JSON values are written as Python prints them ({'late': True}), because that is what was measured.
-    To try real JSON instead, return ``json_text(value)`` here: it is the only line to change.
-    """
-    return str(value)
-
-
-def json_text(value: Any) -> str:
+    """A state or an option's description as the model reads it: text as given, anything else as JSON."""
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
 
 

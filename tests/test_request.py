@@ -99,6 +99,6 @@ def test_the_real_image_format_wins_over_the_declared_one(start, fake):
 
 def test_model_names(start):
     client = start(model_id="decider-x-1.0")
-    for name in (None, "decider-latest", "decider-x-1.0-p1"):
-        assert ask(client, {**BODY, "model": name}).json()["model"] == "decider-x-1.0-p1"
+    for name in (None, "decider-latest", "decider-x-1.0-p2"):
+        assert ask(client, {**BODY, "model": name}).json()["model"] == "decider-x-1.0-p2"
     assert error(ask(client, {**BODY, "model": "jev-latest"})) == (400, "unknown_model")

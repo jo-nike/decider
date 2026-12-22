@@ -3,6 +3,9 @@
 The scripts are not part of this repository. ``python tests/frozen.py``, with their paths in FROZEN_TEXT and
 FROZEN_IMAGES, writes what they sent and answered to tests/golden.json. The tests compare with that file, and
 with the scripts themselves when the two paths are set.
+
+The scripts wrote JSON values as Python prints them, which was prompt p1. They put any text in unchanged, so
+they get each JSON value as JSON text here, and then send what p2 has to send. Plain text is not converted.
 """
 
 from __future__ import annotations
@@ -31,6 +34,31 @@ def record(url: str, fake: FakeBasalt, example: dict) -> dict:
     return {"sent": [raw.decode() for _, _, raw in fake.posts], "answers": reply.json()["answers"]}
 
 
+def as_text(value):
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def for_script(example: dict) -> dict:
+    """The example with its JSON values as text. Empty descriptions stay: they mean "none"."""
+    questions = {}
+    for name, q in example["questions"].items():
+        criteria = q.get("criteria")
+        if isinstance(criteria, dict):
+            q = q | {"criteria": {k: as_text(v) if v else v for k, v in criteria.items()}}
+        elif criteria:
+            q = q | {"criteria": [as_text(v) for v in criteria]}
+        questions[name] = q
+    return example | {"state": as_text(example["state"]), "questions": questions}
+
+
+def ask_script(url: str, fake: FakeBasalt, example: dict) -> dict:
+    out = record(url, fake, for_script(example))
+    for name, given in out["answers"].items():
+        if "legend" in given:  # it repeats the levels as the caller sent them
+            given["legend"] = {str(i): v for i, v in enumerate(example["questions"][name]["criteria"])}
+    return out
+
+
 def run_script(path: str, names: list[str]) -> dict:
     sys.dont_write_bytecode = True  # leave nothing next to the script
     spec = importlib.util.spec_from_file_location("frozen_script", path)
@@ -46,7 +74,8 @@ def run_script(path: str, names: list[str]) -> dict:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             return {
-                n: record(f"http://127.0.0.1:{server.server_address[1]}", fake, EXAMPLES[n]) for n in names
+                n: ask_script(f"http://127.0.0.1:{server.server_address[1]}", fake, EXAMPLES[n])
+                for n in names
             }
         finally:
             server.shutdown()

@@ -13,7 +13,7 @@ from PIL import Image
 
 from decider.config import KIB, MIB, Config
 from decider.errors import ApiError, invalid
-from decider.prompt import Pictures, json_text
+from decider.prompt import Pictures, value_text
 
 
 @dataclass(frozen=True)
@@ -84,7 +84,7 @@ def _question_problem(q: Any) -> str | None:
 def _pictures(state: Any, assets: dict[str, dict], questions: dict, cfg: Config) -> Pictures:
     if not cfg.images:
         raise ApiError(422, "images_off", "images are switched off on this server")
-    text = json_text(state)
+    text = value_text(state)
     asked = json.dumps(list(questions.values()), ensure_ascii=False)
     urls = {}
     for ref, asset in assets.items():
