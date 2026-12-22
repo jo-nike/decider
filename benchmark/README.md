@@ -23,13 +23,17 @@ stopped goes on when the same command is given again.
   for images.
 - **"New" families were new only until publication.** Families G28 to G47 were written for this test. Before the runs
   published here no model had seen them; the Jev runs then sent them to TypeSafe's servers, Jev 1.16 first.
+- **The older families, G01 to G27, are not neutral.** Earlier versions of them had been tried on Jev 1.13 and Clef, and
+  four were changed after those scores were known: `needle`, `negation` and `gsm_isomorph` were made harder, and `cutoff`
+  no longer states the answer in its fair cases. Jev had scored 100% on the fair cases of `needle`, `negation` and `cutoff`.
+  The prompt of `decider` was tuned on other cases of older families. The scores are therefore also given apart, below.
 - **COCO's photos are widely used,** so they may have been in any model's training data all along. The drawn images
   cannot have been, before publication.
 - **`gsm_isomorph` measures less than it seems.** Its wrong options are computed from the right one (one more, twice as
   much, and so on), so a rule that looks only at the options and never at the problem finds the answer 96 to 99% of the
   time. It is 169 cases, all in the stress part. They stay in, because the test was run with them.
 - **Expected answers can be wrong.** Those of the text cases and the drawings are computed. Those of the photos come from
-  COCO's labels, which miss things: of the 60 photo questions Qwen4 got wrong, Jev 1.16 got 38 wrong as well.
+  COCO's labels, which miss things: of the 60 photo questions Qwen4 got wrong, Jev 1.16 got 39 wrong as well.
 
 ## Text: `fresh10k`
 
@@ -38,8 +42,8 @@ draws a small world, computes the expected answers from it, and writes it out as
 the written text. For each family, `specs/families/` describes the rules and `tests/gens/solver_*.py` solves them a second
 time, written from the description alone.
 
-- **Fair** cases state what is needed. **Stress** cases leave arithmetic and dates to the model, are longer, and have up to
-  255 options. Most worlds come in both forms.
+- **Fair** cases state what is needed. **Stress** cases leave arithmetic and dates to the model and have up to 250 options.
+  A typical one is no longer than a fair case, but a few are much longer. Most worlds come in both forms.
 - About a quarter of the cases are the **dev** part, for tuning. Scores are for the other three quarters, the **test** part.
   A case and its variants are always in the same part.
 
@@ -78,6 +82,19 @@ Every Qwen4 run: Qwen4-35B-A3B Unbound NVFP4 v1.4, Basalt 0.10.0, one RTX 5080 (
 
 <!-- /text -->
 
+The older families (G01 to G27) apart from the new ones (G28 to G47), % of questions right, test part:
+
+<!-- old and new -->
+
+|  | questions | Qwen4 through this service | Jev 1.16 |
+|---|---|---|---|
+| Fair, older families | 3,856 | 98.6 | 98.2 |
+| Fair, new families | 2,760 | 96.3 | 93.0 |
+| Stress, older families | 4,155 | 93.7 | 86.5 |
+| Stress, new families | 2,760 | 93.8 | 83.2 |
+
+<!-- /old and new -->
+
 The families `decider` is worst at. Each rests on few questions, so read them as a hint.
 
 <!-- weakest -->
@@ -102,8 +119,8 @@ The families `decider` is worst at. Each rests on few questions, so read them as
 
 <!-- /weakest -->
 
-Jev was asked over the internet, 16 requests at a time; its times say nothing about the same hardware. Qwen4 answered one
-request at a time. The worst time without thinking includes loading the model.
+Jev was asked over the internet, 16 text requests or one image at a time; its times say nothing about the same hardware.
+Qwen4 answered one request at a time. The worst time without thinking includes loading the model.
 
 A line in `cases/fresh10k/*.jsonl.gz` is one case: `request` is what is sent, `gold` the expected answers, `meta` and
 `provenance` say what it is and how it was made.
@@ -111,7 +128,8 @@ A line in `cases/fresh10k/*.jsonl.gz` is one case: `request` is what is sent, `g
 ## Images
 
 1,000 images with three questions each: two yes/no and one choice of five. 500 are drawn by `src/bench/draw.py` (receipts,
-status panels, bar charts, gauges, shapes to count) and are in `images/drawn`. 500 are photos from COCO val2017.
+status panels, bar charts, gauges, shapes to count) and are in `images/drawn`. 500 are photos from COCO val2017. TypeSafe calls
+Jev's image support [not yet ready for production](https://docs.typesafe.ai/images); it has to be switched on per request.
 
 % of questions right:
 

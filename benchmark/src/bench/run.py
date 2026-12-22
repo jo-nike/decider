@@ -23,7 +23,10 @@ PHOTOS = "http://images.cocodataset.org/"
 class Client:
     def __init__(self, url: str, model: str | None, key: str | None = None):
         self.url, self.model = url, model
-        self.http = httpx.Client(timeout=600, headers={"Authorization": f"Bearer {key}"} if key else {})
+        self.told = False  # of the first problem; five tries can take minutes
+        self.http = httpx.Client(
+            timeout=httpx.Timeout(600, connect=10), headers={"Authorization": f"Bearer {key}"} if key else {}
+        )
 
     def ask(self, body: dict, headers: dict | None = None) -> tuple[dict | None, float, str | None]:
         """(answers, milliseconds of the last try, what went wrong). Overload and lost connections are tried again."""
@@ -45,6 +48,9 @@ class Client:
             except (httpx.TransportError, ValueError, KeyError) as e:
                 problem = repr(e)[:200]
             if attempt < TRIES - 1:
+                if not self.told:
+                    self.told = True
+                    print(f"first problem: {problem}\ntrying again, up to {TRIES} times per case", flush=True)
                 time.sleep(min(wait, 300))
         return None, took, problem
 

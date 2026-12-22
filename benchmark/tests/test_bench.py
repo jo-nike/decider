@@ -4,6 +4,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx
 import pytest
 from bench import data, tables
 from bench.cli import recount
@@ -104,6 +105,36 @@ def test_a_run_goes_on_where_it_stopped(server, tmp_path):
     assert set(done) == {"one", "two", "three"} and len(seen) == 5
     totals = score_text(cases, done)["fair"]
     assert totals["questions"] == [3, 6] and totals["cases"] == [0, 3] and totals["types"]["noul"] == [3, 3]
+
+
+def test_a_server_in_trouble_is_named_at_once(server, monkeypatch, capsys):
+    """Not after five tries, which take minutes when the server asks for 30 seconds between them."""
+    said = []
+    monkeypatch.setattr("bench.run.time.sleep", lambda s: said.append(capsys.readouterr().out))
+    client = Client("http://localhost/v1/systemone", None)
+    assert client.http.timeout.connect == 10  # some systems swallow a connection instead of refusing it
+
+    def off(request):
+        raise httpx.ConnectError("refused")
+
+    client.http = httpx.Client(transport=httpx.MockTransport(off))
+    for _ in range(2):
+        assert client.ask({"state": "x", "questions": {}})[0] is None
+    assert "ConnectError" in said[0] and not any(said[1:])
+    url, seen = server
+    seen.append("the next request is the second, which fails once")
+    said.clear()
+    assert Client(url, None).ask({"state": "x", "questions": {}})[0] == {}
+    assert len(said) == 1 and "HTTP 529" in said[0]
+
+
+def test_older_and_new_families_add_up_to_all():
+    results = tables.load(data.RESULTS)
+    rows = [row.split(" | ") for row in tables.old_and_new(results).splitlines()[2:]]
+    asked = [int(row[1].replace(",", "")) for row in rows]
+    scores = results[f"fresh10k/{tables.SERVICE}"]["totals"]["scores"]
+    assert asked[0] + asked[1] == scores["fair"]["questions"][1]
+    assert asked[2] + asked[3] == scores["stress"]["questions"][1]
 
 
 def test_an_image_is_sent_and_scored(server, tmp_path):

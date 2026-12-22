@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 SERVICE, SCRIPT = "qwen4-service-p2", "qwen4-script-p1"
+FIRST_NEW = 28  # families G28 to G47 were written for this test
 KINDS = {"noul": "yes/no", "choice": "choice", "score": "score"}
 
 
@@ -83,7 +84,7 @@ def quality(results: dict) -> str:
         cells = []
         for run in columns.values():
             r = results.get(f"images/{SCRIPT if run == SERVICE else run}")
-            cells.append(percent(r["totals"][part]["questions"], not cells) if r else "")
+            cells.append(percent(r["totals"][part]["questions"], not cells) if r else "not run")
         asked = results[f"images/{SCRIPT}"]["totals"][part]["questions"][1]
         rows.append([f"{title}: {asked:,} questions", *cells])
     note = f"{setup(mine)}. Text measured {mine['date']}, images {results[f'images/{SCRIPT}']['date']}, one run each."
@@ -100,21 +101,26 @@ def quality(results: dict) -> str:
 
 
 def speed(results: dict) -> str:
-    """For the main README: seconds per request."""
+    """For the main README: seconds per request, and what the requests went through."""
     mine, rows = results[f"fresh10k/{ours(results)}"], results["speed"]["rows"]
     beside = {(r["what"], r["beside"], r["through"].split(",")[0]): r["seconds"] for r in rows}
     agent = "one coding agent working on the same server"
+    four = "four coding agents working on the same server"
+    alone = "this service" if ours(results) == SERVICE else "test script"
     lines = [
-        ["Text, nobody else on the server", *times(mine["totals"]["seconds"])],
-        ["Text, beside a working coding agent", *times(beside["text", agent, "this service"])],
-        ["Text, beside four of them", *times(beside["text", "four coding agents working on the same server", "test script"])],
-        ["Image, nobody else on the server", *times(results[f"images/{SCRIPT}"]["totals"]["all"]["seconds"])],
-        ["Image, beside a working coding agent", *times(beside["images", agent, "this service"])],
+        ["Text, nobody else on the server", alone, *times(mine["totals"]["seconds"])],
+        ["Text, beside a working coding agent", "this service", *times(beside["text", agent, "this service"])],
+        ["Text, beside four of them", "test script", *times(beside["text", four, "test script"])],
+        ["Image, nobody else on the server", "test script", *times(results[f"images/{SCRIPT}"]["totals"]["all"]["seconds"])],
+        ["Image, beside a working coding agent", "this service", *times(beside["images", agent, "this service"])],
     ]  # fmt: skip
     if "fresh10k/jev-1.16" in results:
         jev = results["fresh10k/jev-1.16"]["totals"]["seconds"]
-        lines.append(["*Jev 1.16, text, over the internet*", *times(jev)])
-    return table(["Seconds per request", "median", "slowest 5% over", "worst"], lines)
+        lines.append(["*Jev 1.16, text*", "the internet", *times(jev)])
+    if "images/jev-1.16" in results:
+        jev = results["images/jev-1.16"]["totals"]["all"]["seconds"]
+        lines.append(["*Jev 1.16, image*", "the internet", *times(jev)])
+    return table(["Seconds per request", "through", "median", "slowest 5% over", "worst"], lines)
 
 
 def text_details(results: dict) -> str:
@@ -145,6 +151,22 @@ def text_details(results: dict) -> str:
     out.append(table(["Run", "date", "through", "at once", "median s", "5% over", "worst"], rows))
     out.append(f"Every Qwen4 run: {setup(runs[SCRIPT])}.")
     return "\n\n".join(out)
+
+
+def old_and_new(results: dict) -> str:
+    """Families G01 to G27, which existed before this test, apart from G28 to G47, written for it."""
+    runs = [results[f"fresh10k/{ours(results)}"]]
+    runs += [results["fresh10k/jev-1.16"]] if "fresh10k/jev-1.16" in results else []
+    rows = []
+    for regime in ("fair", "stress"):
+        for title, new in (("older families", False), ("new families", True)):
+            tallies = []
+            for r in runs:
+                families = r["totals"]["scores"][regime]["families"]
+                picked = [tally for name, tally in families.items() if (int(name[1:3]) >= FIRST_NEW) == new]
+                tallies.append([sum(column) for column in zip(*picked, strict=True)])
+            rows.append([f"{regime.capitalize()}, {title}", f"{tallies[0][1]:,}", *map(percent, tallies)])
+    return table(["", "questions", *(r["title"] for r in runs)], rows)
 
 
 def weakest(results: dict) -> str:
@@ -188,5 +210,5 @@ def main_blocks(results: dict) -> dict[str, str]:
 
 
 def benchmark_blocks(results: dict) -> dict[str, str]:
-    return {"text": text_details(results), "weakest": weakest(results), "images": image_details(results),
-            "beside others": speed_details(results)}  # fmt: skip
+    return {"text": text_details(results), "old and new": old_and_new(results), "weakest": weakest(results),
+            "images": image_details(results), "beside others": speed_details(results)}  # fmt: skip
