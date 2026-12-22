@@ -1,0 +1,29 @@
+# An example systemd user unit for a machine where Basalt runs as the user unit basalt.service and decider as
+# a Docker container named "decider". Starting Basalt starts the decider, stopping Basalt stops it first.
+#
+#   install it as ~/.config/systemd/user/decider.service, then: systemctl --user enable decider.service
+#
+# The container needs the restart policy "unless-stopped". With "always" it would come back after a restart of
+# Docker although Basalt is off.
+
+[Unit]
+Description=Run the decider container while Basalt runs
+# stop and restart together with Basalt
+PartOf=basalt.service
+# start after Basalt, stop before it
+After=basalt.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# After a boot Docker may come up later than this unit, so give it two minutes.
+ExecStartPre=-/bin/sh -c 'i=0; while [ $$i -lt 60 ] && ! docker info >/dev/null 2>&1; do i=$$((i+1)); sleep 2; done'
+# "-": a missing or broken container is written to the journal but never counts as a failure. The unit stays
+# active, so stopping Basalt still stops a container that was made later.
+ExecStart=-/usr/bin/docker start decider
+ExecStop=-/usr/bin/docker stop decider
+TimeoutStartSec=180
+
+[Install]
+# a "wants" link: Basalt starts with or without this unit
+WantedBy=basalt.service

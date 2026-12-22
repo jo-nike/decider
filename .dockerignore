@@ -1,0 +1,5 @@
+# Nothing goes into the image unless it is named here.
+*
+!pyproject.toml
+!uv.lock
+!src/decider/*.py
