@@ -1,7 +1,7 @@
-# Tests on every branch. On main also an image, pushed to the registry of the Git server this runs on.
+# Tests on every branch. On main also an image, pushed to a registry.
 # Deployment is not here: another repository pins the image's tag.
 #
-# Secrets: REGISTRY_USER and REGISTRY_TOKEN, for the image push only.
+# Secrets: REGISTRY_USER and REGISTRY_TOKEN, for the image push only. Variable: REGISTRY, the registry's host name.
 # GitHub ignores this file; it reads .github/workflows, and there is none.
 
 name: CI
@@ -41,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/catthehacker/ubuntu:act-latest
+    env:
+      REGISTRY: ${{ vars.REGISTRY }}
     concurrency:
       group: image
       cancel-in-progress: false
@@ -48,9 +50,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Name the image
         run: |
-          registry="${GITHUB_SERVER_URL#*://}"
-          echo "REGISTRY=$registry" >> "$GITHUB_ENV"
-          echo "IMAGE=$registry/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          test -n "$REGISTRY"
+          echo "IMAGE=$REGISTRY/$GITHUB_REPOSITORY" >> "$GITHUB_ENV"
           echo "VERSION=$(date -u +%Y.%m.%d)-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
       - name: Build
         run: |
