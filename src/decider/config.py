@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from decider.prompt import PROMPT_VERSION
 
@@ -15,6 +15,7 @@ KIB, MIB = 1024, 1024 * 1024
 class Config:
     basalt_url: str = "http://localhost:8080"
     basalt_model: str = ""  # the model's name as Basalt lists it
+    basalt_api_key: str = field(default="", repr=False)
     model_id: str = (
         "decider"  # what answers report, without the prompt version; name the model's version in it
     )
@@ -52,9 +53,13 @@ class Config:
         model = env.get("BASALT_MODEL", "")
         if not model:
             raise SystemExit("BASALT_MODEL is not set: the model's name as Basalt's /v1/models lists it")
+        key = env.get("BASALT_API_KEY", "").strip()
+        if not (key.isascii() and key.isprintable()):
+            raise SystemExit("BASALT_API_KEY holds characters that cannot be sent in a header")
         return cls(
             basalt_url=(env.get("BASALT_URL") or cls.basalt_url).rstrip("/"),
             basalt_model=model,
+            basalt_api_key=key,
             model_id=env.get("MODEL_ID") or cls.model_id,
             load_model=pick("LOAD_MODEL", "if_free", ("if_free", "never")) == "if_free",
             images=pick("IMAGES", "on", ("on", "off")) == "on",

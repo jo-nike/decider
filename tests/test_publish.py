@@ -14,6 +14,16 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import publish
 
+
+@pytest.fixture(scope="module", autouse=True)
+def gitleaks() -> None:
+    """The leak check downloads a program for Linux on x64. A wrong checksum still fails."""
+    try:
+        subprocess.run([str(publish.gitleaks()), "version"], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        pytest.skip(f"gitleaks for Linux x64 cannot be downloaded or run here: {e!r}")
+
+
 HANDWRITTEN = {
     "id": "hand.1",
     "request": {

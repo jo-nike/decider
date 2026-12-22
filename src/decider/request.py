@@ -6,6 +6,7 @@ import base64
 import binascii
 import io
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,7 +14,9 @@ from PIL import Image
 
 from decider.config import KIB, MIB, Config
 from decider.errors import ApiError, invalid
-from decider.prompt import Pictures, value_text
+from decider.prompt import JSON_STRING, Pictures, cut, cut_state, value_text
+
+NAME = re.compile(r"[^\W\d]+|\d+")  # a reference that a question may also use as an ordinary word or number
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,8 @@ def _question_problem(q: Any) -> str | None:
         return "instructions must be text"
     if kind == "noul" and criteria is not None and not isinstance(criteria, dict):
         return "criteria must be an object with true and false"
+    if kind == "noul" and (unknown := set(criteria or {}) - {"true", "false"}):
+        return f"criteria can only have the keys 'true' and 'false', not {min(unknown)!r}"
     if kind == "choice":
         if not isinstance(criteria, dict) or not 2 <= len(criteria) <= 255:
             return "criteria must be an object with 2 to 255 options"
@@ -84,21 +89,33 @@ def _question_problem(q: Any) -> str | None:
 def _pictures(state: Any, assets: dict[str, dict], questions: dict, cfg: Config) -> Pictures:
     if not cfg.images:
         raise ApiError(422, "images_off", "images are switched off on this server")
-    text = value_text(state)
-    asked = json.dumps(list(questions.values()), ensure_ascii=False)
+    if not all(ref.strip() for ref in assets):
+        raise invalid("an asset's reference is empty")
+    shown = cut_state(state, assets)[1::2]
+    in_questions = _references_in(questions, set(assets), set(shown))
     urls = {}
     for ref, asset in assets.items():
-        if not ref.strip():
-            raise invalid("an asset's reference is empty")
-        if ref in asked:
-            raise invalid(f"asset {ref!r}: images inside a question are not supported, only in the state")
-        if ref not in text:
-            raise invalid(f"asset {ref!r} is not named in the state")
+        if ref in in_questions:
+            raise invalid(
+                f"asset {ref!r}: its reference is also in a question, and images are only supported in the "
+                "state; to ask about an image, call it by its key or by what it shows"
+            )
+        if ref not in shown:
+            raise invalid(f"asset {ref!r} is not in the state as a text value or a word of its own")
         urls[ref] = _data_url(ref, asset, cfg)
-    pictures = Pictures(text, urls)
-    if sum(part["type"] == "image_url" for part in pictures.parts()) > cfg.max_images:
+    if len(shown) > cfg.max_images:
         raise invalid(f"at most {cfg.max_images} images per request, counting each place one is shown")
-    return pictures
+    return Pictures(state, urls)
+
+
+def _references_in(questions: dict, refs: set[str], shown: set[str]) -> set[str]:
+    """The references that ask for an image inside a question. One that is an ordinary word or number, and has
+    its image in the state, may be just that inside a sentence: "Is the mug in the photo full?"."""
+    asked = value_text([[q["instructions"], q.get("criteria")] for q in questions.values()])
+    texts = [json.loads(found[0]) for found in JSON_STRING.finditer(asked) if not found[1]]
+    named = {ref for text in texts for ref in cut(text, refs)[1::2]}
+    words = {ref for ref in refs & shown if NAME.fullmatch(ref)}
+    return named - (words - set(texts))
 
 
 def _data_url(ref: str, asset: dict, cfg: Config) -> str:

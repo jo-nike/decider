@@ -36,6 +36,8 @@ class FakeBasalt:
     card_used_mib: int | None = 15000
     paused: bool = False
     broken_status: bool = False  # /v1/status answers 500
+    api_key: str = ""  # wanted from every request, as Basalt does with --api-key
+    refuses: int = 0  # answer everything with this status
     load_s: float = 0.2
     load_fails: bool = False
     answer_s: float = 0.0
@@ -57,6 +59,8 @@ class FakeBasalt:
 
     async def status(self, request: Request) -> Response:
         self.looks += 1
+        if refused := self._refused(request):
+            return refused
         if self.broken_status:
             return Response(status_code=500)
 
@@ -84,6 +88,11 @@ class FakeBasalt:
         }
         return JSONResponse(body | ({"paused": True} if self.paused else {}))
 
+    def _refused(self, request: Request) -> Response | None:
+        if self.api_key and request.headers.get("authorization") != f"Bearer {self.api_key}":
+            return JSONResponse({"error": {"message": "missing or wrong API key"}}, 401)
+        return JSONResponse({"error": {"message": "refused"}}, self.refuses) if self.refuses else None
+
     async def _turn(self, request: Request, model: str) -> bool:
         """Wait until ``model`` is loaded, swapping it in if needed. False: the client left."""
         while self.hold or self.swapping_to or self.loaded != model:
@@ -104,6 +113,8 @@ class FakeBasalt:
     async def chat(self, request: Request) -> Response:
         raw = await request.body()
         self.posts.append((request.url.path, dict(request.headers), raw))
+        if refused := self._refused(request):
+            return refused
         if not await self._turn(request, json.loads(raw)["model"]):
             return Response(status_code=499)
         self.running += 1
@@ -117,6 +128,8 @@ class FakeBasalt:
     async def load(self, request: Request) -> Response:
         raw = await request.body()
         self.posts.append((request.url.path, dict(request.headers), raw))
+        if refused := self._refused(request):
+            return refused
         if not await self._turn(request, json.loads(raw)["model"]):
             return Response(status_code=499)
         if self.load_fails:

@@ -33,6 +33,7 @@ class State(Enum):
     OTHER = "other_model"
     HELD = "held"  # paused or put to sleep by hand, or still starting
     OFF = "off"
+    REFUSED = "refused"  # it wants another API key or another host name
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,7 @@ class Basalt:
         self._pause_until = 0.0
         self._http = httpx.AsyncClient(
             base_url=cfg.basalt_url,
+            headers={"Authorization": f"Bearer {cfg.basalt_api_key}"} if cfg.basalt_api_key else {},
             timeout=httpx.Timeout(None, connect=5.0),
             # a fresh connection per call: hanging up must reach Basalt, and none can have gone stale
             limits=httpx.Limits(max_keepalive_connections=0),
@@ -88,6 +90,7 @@ class Basalt:
         """One chat completion, only while our model is the loaded one."""
         self._require_ready(await self.look())
         reply = await self._guarded("/v1/chat/completions", {"model": self.cfg.basalt_model, **body})
+        self._check_let_in(reply)
         if reply.status_code == 400:
             raise ApiError(422, "refused_by_model", f"Basalt refused the request: {_reason(reply)}")
         if reply.status_code in (409, 429, 503):
@@ -102,11 +105,24 @@ class Basalt:
     async def look(self) -> Seen:
         try:
             reply = await self._http.get("/v1/status", timeout=httpx.Timeout(5.0, connect=2.0))
+            self._check_let_in(reply)
             reply.raise_for_status()
             self.seen = read_status(reply.json(), self.cfg.basalt_model)
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             self.seen = Seen(State.OFF, at=time.monotonic())
         return self.seen
+
+    def _check_let_in(self, reply: httpx.Response) -> None:
+        if reply.status_code not in (401, 403):
+            return
+        self.seen = Seen(State.REFUSED, at=time.monotonic())
+        if reply.status_code == 403:
+            why = "check BASALT_API_KEY, and that Basalt answers to the host name in BASALT_URL"
+        elif self.cfg.basalt_api_key:
+            why = "it does not accept the key in BASALT_API_KEY"
+        else:
+            why = "it wants an API key; set BASALT_API_KEY"
+        raise ApiError(503, "basalt_refused", f"Basalt refuses this server (HTTP {reply.status_code}): {why}")
 
     def _require_ready(self, seen: Seen) -> None:
         if seen.state is State.READY:

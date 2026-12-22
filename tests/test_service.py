@@ -11,6 +11,8 @@ from conftest import BODY, ask, error, until
 from examples import noul
 from fake_basalt import OTHER, OURS
 
+from decider.config import Config
+
 
 def in_background(client, body=None):
     pool = ThreadPoolExecutor(1)
@@ -235,6 +237,58 @@ def test_basalt_was_paused_by_hand(start, fake):
     assert error(ask(start())) == (503, "basalt_held") and not fake.posts
 
 
+KEY = "sk-SECRET-key"
+
+
+def test_basalt_with_an_api_key(start, fake):
+    fake.api_key = KEY
+    assert ask(start(basalt_api_key=KEY)).status_code == 200
+    fake.loaded, fake.card_used_mib = None, 0
+    assert error(ask(start(basalt_api_key=KEY))) == (529, "loading")
+    until(lambda: fake.loaded == OURS)
+
+
+def test_no_key_no_header(start, fake):
+    ask(start())
+    assert "authorization" not in fake.posts[0][1]
+
+
+@pytest.mark.parametrize("ours", ["", "sk-SECRET-old"])
+def test_basalt_wants_another_key(start, fake, ours):
+    fake.api_key = KEY
+    client = start(basalt_api_key=ours)
+    reply = ask(client)
+    assert error(reply) == (503, "basalt_refused") and "BASALT_API_KEY" in reply.json()["detail"]["message"]
+    assert not fake.posts and client.get("/health").json()["basalt"]["state"] == "refused"
+
+
+def test_basalt_refuses_the_host_name(start, fake):
+    fake.refuses = 403
+    reply = ask(start())
+    assert error(reply) == (503, "basalt_refused") and "host name" in reply.json()["detail"]["message"]
+
+
+def test_the_key_is_never_shown(start, fake, caplog):
+    caplog.set_level(logging.DEBUG)
+    fake.api_key = KEY
+    replies = []
+    for ours in (KEY, "sk-SECRET-old"):
+        client = start(basalt_api_key=ours)
+        replies += [ask(client), client.get("/health"), client.get("/metrics")]
+    assert replies[0].status_code == 200
+    assert not any("SECRET" in r.text + str(r.headers) for r in replies) and "SECRET" not in caplog.text
+    assert "SECRET" not in repr(Config(basalt_api_key=KEY))
+
+
+def test_the_key_setting():
+    env = {"BASALT_MODEL": OURS}
+    assert Config.from_env(env).basalt_api_key == ""
+    assert Config.from_env(env | {"BASALT_API_KEY": f"{KEY}\n"}).basalt_api_key == KEY
+    with pytest.raises(SystemExit) as e:
+        Config.from_env(env | {"BASALT_API_KEY": "SECRET\nkey"})
+    assert "SECRET" not in str(e.value)
+
+
 def test_a_model_basalt_does_not_know(start, fake):
     assert error(ask(start(basalt_model="Model C"))) == (503, "model_missing") and not fake.posts
 
@@ -243,6 +297,7 @@ def test_a_model_basalt_does_not_know(start, fake):
     ("status", "ours"),
     [
         (400, (422, "refused_by_model")),
+        (401, (503, "basalt_refused")),
         (429, (503, "basalt_busy")),
         (503, (503, "basalt_busy")),
         (500, (502, "basalt_error")),

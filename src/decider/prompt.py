@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import string
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -33,19 +34,71 @@ def value_text(value: Any) -> str:
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
 
 
+# A string in JSON text, and the colon that tells an object's key from a value.
+JSON_STRING = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"(:?)')
+
+# What makes a neighbour part of the same word: letters, digits, "_". Not the letters of scripts that put no
+# space between a name and the next word (Thai, Chinese, Japanese, Korean).
+_W = r"[^\W\u0e00-\u0eff\u3040-\u9fff\uac00-\ud7a3]"
+
+
+def _alone(ref: str) -> str:
+    """A pattern for a reference that is not part of a longer word (category, photo-frame, photo.jpg) or, if
+    it is a number, of a longer number (118, -1, 1.5, 12:01)."""
+    before = after = ""
+    if re.match(_W, ref[0]):
+        before = f"(?<!{_W})(?<!{_W}[-.])"
+    if re.match(_W, ref[-1]):
+        after = f"(?!{_W}|[-.]{_W})"
+    if ref.isdecimal():
+        before, after = before + r"(?<![-.])(?<!\d[,:/])", after + r"(?![,:/]\d)"
+    return before + re.escape(ref) + after
+
+
+def cut(text: str, refs: Iterable[str]) -> list[str]:
+    """The text split at the references in it: every second piece is a reference."""
+    refs = sorted(refs, key=len, reverse=True)  # a reference may begin with another one
+    if text in refs:
+        return ["", text, ""]
+    return re.split("(" + "|".join(map(_alone, refs)) + ")", text)
+
+
+def cut_state(state: Any, refs: Iterable[str]) -> list[str]:
+    """The same for a whole state as the model reads it. In JSON only string values hold references: keys and
+    numbers stay as they are."""
+    if isinstance(state, str):
+        return cut(state, refs)
+    text, out, piece, done = value_text(state), [], "", 0
+    for found in JSON_STRING.finditer(text):
+        if found[1]:
+            continue
+        first, *rest = cut(json.loads(found[0]), refs)
+        if not rest:
+            continue
+        piece += text[done : found.start() + 1] + _in_json(first)
+        for ref, after in zip(rest[::2], rest[1::2], strict=True):
+            out += [piece, ref]
+            piece = _in_json(after)
+        done = found.end() - 1
+    return [*out, piece + text[done:]]
+
+
+def _in_json(text: str) -> str:
+    return json.dumps(text, ensure_ascii=False)[1:-1]
+
+
 @dataclass(frozen=True)
 class Pictures:
-    """A state with images: its text, and the data URL that belongs at each reference in it."""
+    """A state with images, and the data URL that belongs at each reference in it."""
 
-    text: str
+    state: Any
     urls: dict[str, str]
 
     def parts(self) -> list[dict]:
-        """The text cut at each reference, with the image in its place."""
-        longest_first = sorted(self.urls, key=len, reverse=True)  # a reference may begin with another one
+        """The state's text cut at each reference, with the image in its place."""
         out: list[dict] = []
-        for piece in re.split("(" + "|".join(map(re.escape, longest_first)) + ")", self.text):
-            if piece in self.urls:
+        for i, piece in enumerate(cut_state(self.state, self.urls)):
+            if i % 2:
                 out.append({"type": "image_url", "image_url": {"url": self.urls[piece]}})
             elif piece:
                 out.append({"type": "text", "text": piece})
