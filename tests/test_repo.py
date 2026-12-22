@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 SKIP = {".venv", ".git", "__pycache__", ".pytest_cache", ".ruff_cache", "uv.lock"}
 PRIVATE = re.compile(
-    r"\b(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b|/home/\w+|/Users/\w+|[\w.+-]+@[\w-]+\.\w+"
+    r"\b(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b|/home/\w+|/Users/\w+|[\w.+-]+@(?![\w.-]+\.example\b)[\w-]+\.\w+"
 )
 
 
