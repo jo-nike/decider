@@ -39,14 +39,14 @@ a second one. It answers one request at a time and stays out of the way of the s
 
 <!-- quality -->
 
-| % of questions right | Qwen4, test script | Qwen4 without thinking | Jev 1.16 | Jev 1.13 |
+| % of questions right | decider | Qwen4 without thinking | Jev 1.16 | Jev 1.13 |
 |---|---|---|---|---|
-| Text, fair: 6,616 questions | **97.7** | 83.9 | 96.1 | 90.4 |
-| Text, stress: 6,915 questions | **93.6** | 61.0 | 85.1 | 72.3 |
+| Text, fair: 6,616 questions | **97.6** | 83.9 | 96.1 | 90.4 |
+| Text, stress: 6,915 questions | **93.8** | 61.0 | 85.1 | 72.3 |
 | Photos: 1,500 questions | **96.0** |  | 96.2 |  |
 | Drawn images: 1,500 questions | **99.5** |  | 99.5 |  |
 
-Qwen4-35B-A3B Unbound NVFP4 v1.4, Basalt 0.10.0, one RTX 5080 (16 GB), 192 GB RAM. Text measured 2026-12-21, images 2026-12-22, one run each. All of it went through the test script this service was built from, not yet through the service itself.
+Qwen4-35B-A3B Unbound NVFP4 v1.4, Basalt 0.10.0, one RTX 5080 (16 GB), 192 GB RAM. Text measured 2026-12-22, images 2026-12-22, one run each. Text went through this service (version 2026.12.22-55960c0, prompt p2). Images, and the column without thinking, went through the test script the service was built from, with prompt p1. That script's own text run got 97.7 and 93.6.
 
 <!-- /quality -->
 
@@ -60,7 +60,7 @@ repeat them on any server. The tests are public now, so models made later may ha
 
 | Seconds per request | median | slowest 5% over | worst |
 |---|---|---|---|
-| Text, nobody else on the server | 0.49 | 1.51 | 8.9 |
+| Text, nobody else on the server | 0.46 | 1.40 | 7.8 |
 | Text, beside a working coding agent | 0.50 | 1.29 | 7.5 |
 | Text, beside four of them | 0.91 | 2.83 | 16.8 |
 | Image, nobody else on the server | 0.82 | 1.47 | 2.5 |
@@ -77,7 +77,7 @@ time.
 
 - **Its probabilities say little.** The model thinks before it answers, and is then nearly always sure: 99% of its yes/no
   answers came with a certainty of 95% or more, and so did 89% of the wrong ones (Jev 1.16: 9% of its wrong ones). Use the
-  answer, not a threshold on the number. (Text test, through the test script.)
+  answer, not a threshold on the number.
 - **It is weak at** board positions, logic puzzles and grids, and at long rule sets that need arithmetic, such as driving hours.
 - **It can wait.** Another user's uncached prompt of 200,000 tokens holds it up for about 11 seconds. When the model has to be
   loaded first, that takes about 70 seconds.

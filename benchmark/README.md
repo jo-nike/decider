@@ -49,6 +49,7 @@ time, written from the description alone.
 
 | Fair, 3,707 cases | all 6,616 | yes/no 3,644 | choice 2,694 | score 278 | whole cases |
 |---|---|---|---|---|---|
+| Qwen4 through this service | 97.6 | 98.5 | 96.4 | 98.9 | 96.0 |
 | Qwen4, test script | 97.7 | 98.2 | 96.7 | 98.9 | 96.0 |
 | Qwen4, test script, reasoning and answer in two calls | 97.4 | 98.2 | 96.0 | 99.6 | 95.6 |
 | Qwen4, test script, without thinking | 83.9 | 88.8 | 76.2 | 93.2 | 75.5 |
@@ -57,6 +58,7 @@ time, written from the description alone.
 
 | Stress, 3,845 cases | all 6,915 | yes/no 3,817 | choice 2,820 | score 278 | whole cases |
 |---|---|---|---|---|---|
+| Qwen4 through this service | 93.8 | 96.6 | 90.1 | 92.1 | 89.7 |
 | Qwen4, test script | 93.6 | 96.2 | 90.2 | 91.7 | 89.5 |
 | Qwen4, test script, reasoning and answer in two calls | 93.7 | 96.7 | 89.9 | 91.7 | 89.7 |
 | Qwen4, test script, without thinking | 61.0 | 69.5 | 52.2 | 33.8 | 46.1 |
@@ -65,6 +67,7 @@ time, written from the description alone.
 
 | Run | date | through | at once | median s | 5% over | worst |
 |---|---|---|---|---|---|---|
+| Qwen4 through this service | 2026-12-22 | this service, prompt p2, version 2026.12.22-55960c0 | 1 | 0.46 | 1.40 | 7.8 |
 | Qwen4, test script | 2026-12-21 | the test script the service was built from, prompt p1 | 1 | 0.49 | 1.51 | 8.9 |
 | Qwen4, test script, reasoning and answer in two calls | 2026-12-21 | the test script the service was built from, prompt p1 | 1 | 0.84 | 2.17 | 9.2 |
 | Qwen4, test script, without thinking | 2026-12-21 | the test script the service was built from, prompt p1 | 1 | 0.28 | 0.59 | 68.2 |
@@ -79,23 +82,23 @@ The families `decider` is worst at. Each rests on few questions, so read them as
 
 <!-- weakest -->
 
-| Weakest, fair | questions | Qwen4, test script | Jev 1.16 |
+| Weakest, fair | questions | Qwen4 through this service | Jev 1.16 |
 |---|---|---|---|
-| `board_state` | 150 | 81.3 | 74.7 |
-| `logic` | 67 | 86.6 | 83.6 |
-| `grid_nav` | 157 | 89.2 | 66.9 |
-| `sql_query` | 139 | 92.1 | 95.7 |
-| `run_rules` | 120 | 92.5 | 89.2 |
-| `check_digit` | 123 | 92.7 | 94.3 |
+| `board_state` | 150 | 82.0 | 74.7 |
+| `logic` | 67 | 89.6 | 83.6 |
+| `grid_nav` | 157 | 91.7 | 66.9 |
+| `check_digit` | 123 | 91.9 | 94.3 |
+| `rate_limit` | 138 | 92.8 | 66.7 |
+| `vote_tally` | 151 | 94.0 | 89.4 |
 
-| Weakest, stress | questions | Qwen4, test script | Jev 1.16 |
+| Weakest, stress | questions | Qwen4 through this service | Jev 1.16 |
 |---|---|---|---|
-| `hos_compliance` | 159 | 60.4 | 57.2 |
-| `route_opt` | 146 | 69.9 | 56.8 |
-| `capacity` | 98 | 76.5 | 51.0 |
+| `hos_compliance` | 159 | 57.9 | 57.2 |
+| `route_opt` | 146 | 72.6 | 56.8 |
+| `league_table` | 129 | 74.4 | 69.8 |
 | `network_reach` | 113 | 77.0 | 77.9 |
-| `league_table` | 129 | 81.4 | 69.8 |
-| `rate_limit` | 138 | 85.5 | 63.0 |
+| `capacity` | 98 | 77.6 | 51.0 |
+| `rate_limit` | 138 | 88.4 | 63.0 |
 
 <!-- /weakest -->
 

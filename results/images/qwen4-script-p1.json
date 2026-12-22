@@ -5,6 +5,8 @@
  "date": "2026-12-22",
  "model": "Qwen4-35B-A3B Unbound NVFP4",
  "model_version": "1.4",
+ "model_file": "nokeepai/Qwen4-35B-A3B-Unbound-Basalt, tag v1.4, Qwen4-35B-A3B-Unbound-NVFP4.basalt",
+ "model_file_sha256": "5cbfb2aba314fc95888a42e55f51942cabee3f11578f1cbbf7d2b26c0bf7f6ec",
  "server": "Basalt 0.10.0",
  "hardware": "one RTX 5080 (16 GB), 192 GB RAM",
  "at_once": 1,
