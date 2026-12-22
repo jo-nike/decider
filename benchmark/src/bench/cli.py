@@ -1,4 +1,4 @@
-"""bench fresh10k | images | score | verify | generate"""
+"""bench fresh10k | images | score | verify | tables | generate"""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 
-from bench import data, run
+from bench import data, run, tables
 from bench.score import score_images, score_text, seconds
 
 
@@ -77,6 +77,16 @@ def verify(args) -> None:
     print("the published totals follow from the published answers")
 
 
+def write_tables(args) -> None:
+    results = tables.load(data.RESULTS)
+    for path, blocks in (
+        (data.HOME.parent / "README.md", tables.main_blocks),
+        (data.HOME / "README.md", tables.benchmark_blocks),
+    ):
+        path.write_text(tables.fill(path.read_text(), blocks(results)))
+        print(f"wrote the tables of {path}")
+
+
 def generate(args) -> None:
     from s1bench.gens import get_generator, registry
 
@@ -116,6 +126,8 @@ def main() -> None:
     p.set_defaults(do=score)
     p = commands.add_parser("verify", help="work out the published totals again from the published answers")
     p.set_defaults(do=verify)
+    p = commands.add_parser("tables", help="write the tables of both README files from the results")
+    p.set_defaults(do=write_tables)
     p = commands.add_parser("generate", help="make text cases with another seed (needs: --extra generate)")
     p.add_argument("families", nargs="*", help="default: all 47")
     p.add_argument("--seed", type=int, required=True)

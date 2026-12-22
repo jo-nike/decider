@@ -1,0 +1,30 @@
+decider
+Copyright (c) 2026 Jon
+
+The code is under the MIT licence, see LICENSE. The benchmark's cases, questions and drawn images, and the results, as
+far as the rights in them are ours to give, are under the Creative Commons Attribution 4.0 International licence:
+https://creativecommons.org/licenses/by/4.0/
+
+The benchmark builds on the work of others:
+
+COCO (Common Objects in Context), https://cocodataset.org
+  T.-Y. Lin, M. Maire, S. Belongie, J. Hays, P. Perona, D. Ramanan, P. Dollar, C. L. Zitnick: "Microsoft COCO: Common
+  Objects in Context", ECCV 2014. The annotations belong to the COCO Consortium and are under CC BY 4.0. The questions and
+  expected answers about the 500 photos in benchmark/images/questions.jsonl are made from the val2017 annotations: we
+  chose photos with one clearly largest object and turned the labels into questions. The photos are not included. The COCO
+  Consortium does not own them; each has its own licence, named beside it, and Flickr's terms of use apply.
+
+Clef-Flash, https://huggingface.co/Cloudflare/clef-flash, Apache License 2.0
+  benchmark/src/s1bench/tokens.py repeats the text around a request from Clef's reference encoder, rewritten to count
+  tokens. The tokenizer itself is not included; the generator of family "needle" downloads it.
+  Licence: https://www.apache.org/licenses/LICENSE-2.0
+
+GSM8K, https://github.com/openai/grade-school-math, MIT licence, Copyright (c) 2021 OpenAI
+  Family "gsm_isomorph" follows the style of its problems. No problem is copied: compared with all 8,792 of them, ours
+  share no run of 8 words.
+
+Decision Index, https://github.com/apolinario/decision-index, MIT licence
+  The wrong options of family "gsm_isomorph" follow the recipe of its version 0.2.
+
+Jev is a model by TypeSafe AI. Its answers in results/ were obtained through TypeSafe's API and are given so that the
+comparison can be checked. This project is not affiliated with TypeSafe, Basalt or anyone named here.

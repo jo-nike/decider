@@ -5,7 +5,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from bench import data
+from bench import data, tables
 from bench.cli import recount
 from bench.run import Client, ask_image, ask_text, run
 from bench.score import right, score_images, score_text
@@ -113,6 +113,36 @@ def test_an_image_is_sent_and_scored(server, tmp_path):
     reference = seen[0]["state"]["image"]
     assert seen[0]["assets"][reference]["data_base64"].startswith("/9j/") and "model" not in seen[0]
     assert score_images([image], done)["drawn"]["questions"][1] == 3
+
+
+@pytest.mark.parametrize(
+    ("file", "blocks"),
+    [
+        (data.HOME.parent / "README.md", tables.main_blocks),
+        (data.HOME / "README.md", tables.benchmark_blocks),
+    ],
+    ids=["main", "benchmark"],
+)
+def test_the_tables_are_those_of_the_results(file, blocks):
+    assert file.read_text() == tables.fill(file.read_text(), blocks(tables.load(data.RESULTS)))
+
+
+def test_the_services_own_run_takes_over_and_the_scripts_stays_named():
+    results = tables.load(data.RESULTS)
+    script = results[f"fresh10k/{tables.SCRIPT}"]
+    own = script | {
+        "title": "Qwen4 through this service",
+        "through": "this service",
+        "prompt": "p2",
+        "service": "1.2.3",
+    }
+    text = tables.quality(results | {f"fresh10k/{tables.SERVICE}": own})
+    fair = tables.percent(script["totals"]["scores"]["fair"]["questions"])
+    assert "| decider |" in text and "version 1.2.3" in text and f"own text run got {fair} and" in text
+    assert "not yet through the service" not in text
+    without_jev = {k: v for k, v in results.items() if "jev" not in k}
+    for blocks in (tables.main_blocks, tables.benchmark_blocks):
+        assert "Jev" not in "".join(blocks(without_jev).values())
 
 
 PUBLISHED = sorted(f for test in ("fresh10k", "images") for f in (data.RESULTS / test).glob("*.json"))
