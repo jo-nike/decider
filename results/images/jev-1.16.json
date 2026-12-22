@@ -1,0 +1,71 @@
+{
+ "title": "Jev 1.16",
+ "test": "images",
+ "images": 1000,
+ "date": "2026-12-21",
+ "server": "TypeSafe's API",
+ "hardware": "not known",
+ "through": "their API over the internet",
+ "model": "jev-1.16.0",
+ "at_once": 1,
+ "totals": {
+  "all": {
+   "images": 1000,
+   "questions": [
+    2935,
+    3000
+   ],
+   "seconds": {
+    "median": 0.087,
+    "p95": 0.146,
+    "worst": 0.26
+   }
+  },
+  "photos": {
+   "images": 500,
+   "questions": [
+    1443,
+    1500
+   ],
+   "seconds": {
+    "median": 0.09,
+    "p95": 0.154,
+    "worst": 0.26
+   }
+  },
+  "drawn": {
+   "images": 500,
+   "questions": [
+    1492,
+    1500
+   ],
+   "seconds": {
+    "median": 0.084,
+    "p95": 0.135,
+    "worst": 0.24
+   }
+  },
+  "kinds": {
+   "bars": [
+    303,
+    303
+   ],
+   "gauge": [
+    303,
+    303
+   ],
+   "panel": [
+    283,
+    288
+   ],
+   "receipt": [
+    303,
+    303
+   ],
+   "shapes": [
+    300,
+    303
+   ]
+  }
+ }
+}

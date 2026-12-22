@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-SKIP = {".venv", ".git", "__pycache__", ".pytest_cache", ".ruff_cache", "uv.lock"}
+# benchmark/ holds invented addresses on purpose; scripts/publish.py knows which
+SKIP = {"benchmark", "results", ".venv", ".git", "__pycache__", ".pytest_cache", ".ruff_cache", "uv.lock"}
 PRIVATE = re.compile(
     r"\b(?:10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b|/home/\w+|/Users/\w+|[\w.+-]+@(?![\w.-]+\.example\b)[\w-]+\.\w+"
 )

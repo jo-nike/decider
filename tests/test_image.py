@@ -45,7 +45,10 @@ def test_holds_only_the_service(image):
     assert all(f.startswith("/app/.venv/") for f in app)
     # nothing else of this repository, wherever it might have landed
     others = [
-        p for d in ("tests", "deploy", "benchmark", "results") for p in (ROOT / d).rglob("*") if p.is_file()
+        p
+        for d in ("tests", "deploy", "benchmark", "results")
+        for p in (ROOT / d).rglob("*")
+        if p.is_file() and not any(part.startswith(".") for part in p.relative_to(ROOT).parts)
     ]
     names = {p.name for p in others if p.suffix != ".pyc"} | {"README.md", "Dockerfile", "uv.lock"}
     names -= {"__init__.py"}

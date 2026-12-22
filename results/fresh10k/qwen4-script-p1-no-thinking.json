@@ -1,0 +1,446 @@
+{
+ "title": "Qwen4, test script, without thinking",
+ "test": "fresh10k",
+ "cases": 10028,
+ "date": "2026-12-21",
+ "model": "Qwen4-35B-A3B Unbound NVFP4",
+ "model_version": "1.4",
+ "server": "Basalt 0.10.0",
+ "hardware": "one RTX 5080 (16 GB), 192 GB RAM",
+ "at_once": 1,
+ "through": "the test script the service was built from",
+ "prompt": "p1",
+ "totals": {
+  "scores": {
+   "fair": {
+    "cases": [
+     2800,
+     3707
+    ],
+    "questions": [
+     5548,
+     6616
+    ],
+    "types": {
+     "choice": [
+      2053,
+      2694
+     ],
+     "noul": [
+      3236,
+      3644
+     ],
+     "score": [
+      259,
+      278
+     ]
+    },
+    "families": {
+     "G01_cutoff": [
+      136,
+      150
+     ],
+     "G02_capacity": [
+      89,
+      98
+     ],
+     "G03_custody_log": [
+      151,
+      155
+     ],
+     "G04_route_opt": [
+      137,
+      146
+     ],
+     "G05_linehaul_plan": [
+      229,
+      239
+     ],
+     "G06_hos_compliance": [
+      152,
+      159
+     ],
+     "G07_network_reach": [
+      112,
+      113
+     ],
+     "G08_carrier_pick": [
+      391,
+      411
+     ],
+     "G09_decision_list": [
+      59,
+      95
+     ],
+     "G10_access_rules": [
+      235,
+      249
+     ],
+     "G11_entity_grid": [
+      403,
+      429
+     ],
+     "G12_assignment": [
+      192,
+      313
+     ],
+     "G13_quantifiers": [
+      64,
+      88
+     ],
+     "G14_negation": [
+      167,
+      182
+     ],
+     "G15_criteria_flip": [
+      110,
+      111
+     ],
+     "G16_label_anchor": [
+      64,
+      81
+     ],
+     "G17_score_ladder": [
+      60,
+      61
+     ],
+     "G18_catalog": [
+      57,
+      66
+     ],
+     "G19_oos_intents": [
+      61,
+      62
+     ],
+     "G20_needle": [
+      49,
+      65
+     ],
+     "G21_calendar_units": [
+      67,
+      72
+     ],
+     "G22_logic": [
+      38,
+      67
+     ],
+     "G23_probability": [
+      73,
+      82
+     ],
+     "G24_code_trace": [
+      34,
+      62
+     ],
+     "G26_everyday_rules": [
+      120,
+      166
+     ],
+     "G27_everyday_money": [
+      114,
+      134
+     ],
+     "G28_semver_compat": [
+      127,
+      133
+     ],
+     "G29_room_booking": [
+      129,
+      143
+     ],
+     "G30_league_table": [
+      113,
+      129
+     ],
+     "G31_sql_query": [
+      82,
+      139
+     ],
+     "G32_workflow_fsm": [
+      99,
+      141
+     ],
+     "G33_project_plan": [
+      131,
+      135
+     ],
+     "G34_grid_nav": [
+      86,
+      157
+     ],
+     "G35_glob_match": [
+      144,
+      149
+     ],
+     "G36_vote_tally": [
+      115,
+      151
+     ],
+     "G37_grade_policy": [
+      124,
+      127
+     ],
+     "G38_check_digit": [
+      64,
+      123
+     ],
+     "G39_kinship": [
+      112,
+      134
+     ],
+     "G40_run_rules": [
+      97,
+      120
+     ],
+     "G41_reconcile": [
+      132,
+      139
+     ],
+     "G42_board_state": [
+      99,
+      150
+     ],
+     "G43_cron_match": [
+      115,
+      134
+     ],
+     "G44_config_layers": [
+      137,
+      141
+     ],
+     "G45_rate_limit": [
+      57,
+      138
+     ],
+     "G46_bom_build": [
+      118,
+      135
+     ],
+     "G47_descriptive_stats": [
+      103,
+      142
+     ]
+    }
+   },
+   "stress": {
+    "cases": [
+     1771,
+     3845
+    ],
+    "questions": [
+     4219,
+     6915
+    ],
+    "types": {
+     "choice": [
+      1473,
+      2820
+     ],
+     "noul": [
+      2652,
+      3817
+     ],
+     "score": [
+      94,
+      278
+     ]
+    },
+    "families": {
+     "G01_cutoff": [
+      70,
+      150
+     ],
+     "G02_capacity": [
+      31,
+      98
+     ],
+     "G03_custody_log": [
+      140,
+      155
+     ],
+     "G04_route_opt": [
+      58,
+      146
+     ],
+     "G05_linehaul_plan": [
+      135,
+      239
+     ],
+     "G06_hos_compliance": [
+      81,
+      159
+     ],
+     "G07_network_reach": [
+      56,
+      113
+     ],
+     "G08_carrier_pick": [
+      302,
+      411
+     ],
+     "G09_decision_list": [
+      46,
+      95
+     ],
+     "G10_access_rules": [
+      199,
+      249
+     ],
+     "G11_entity_grid": [
+      426,
+      602
+     ],
+     "G12_assignment": [
+      174,
+      313
+     ],
+     "G13_quantifiers": [
+      61,
+      88
+     ],
+     "G14_negation": [
+      159,
+      182
+     ],
+     "G15_criteria_flip": [
+      84,
+      111
+     ],
+     "G16_label_anchor": [
+      50,
+      81
+     ],
+     "G17_score_ladder": [
+      16,
+      61
+     ],
+     "G18_catalog": [
+      34,
+      66
+     ],
+     "G19_oos_intents": [
+      60,
+      62
+     ],
+     "G20_needle": [
+      48,
+      65
+     ],
+     "G21_calendar_units": [
+      38,
+      72
+     ],
+     "G22_logic": [
+      34,
+      67
+     ],
+     "G23_probability": [
+      45,
+      82
+     ],
+     "G24_code_trace": [
+      27,
+      62
+     ],
+     "G25_gsm_isomorph": [
+      69,
+      126
+     ],
+     "G26_everyday_rules": [
+      106,
+      166
+     ],
+     "G27_everyday_money": [
+      74,
+      134
+     ],
+     "G28_semver_compat": [
+      81,
+      133
+     ],
+     "G29_room_booking": [
+      74,
+      143
+     ],
+     "G30_league_table": [
+      67,
+      129
+     ],
+     "G31_sql_query": [
+      78,
+      139
+     ],
+     "G32_workflow_fsm": [
+      90,
+      141
+     ],
+     "G33_project_plan": [
+      63,
+      135
+     ],
+     "G34_grid_nav": [
+      50,
+      157
+     ],
+     "G35_glob_match": [
+      107,
+      149
+     ],
+     "G36_vote_tally": [
+      88,
+      151
+     ],
+     "G37_grade_policy": [
+      74,
+      127
+     ],
+     "G38_check_digit": [
+      54,
+      123
+     ],
+     "G39_kinship": [
+      102,
+      134
+     ],
+     "G40_run_rules": [
+      74,
+      120
+     ],
+     "G41_reconcile": [
+      90,
+      139
+     ],
+     "G42_board_state": [
+      104,
+      150
+     ],
+     "G43_cron_match": [
+      77,
+      134
+     ],
+     "G44_config_layers": [
+      129,
+      141
+     ],
+     "G45_rate_limit": [
+      53,
+      138
+     ],
+     "G46_bom_build": [
+      40,
+      135
+     ],
+     "G47_descriptive_stats": [
+      101,
+      142
+     ]
+    }
+   }
+  },
+  "seconds": {
+   "median": 0.281,
+   "p95": 0.591,
+   "worst": 68.15
+  }
+ }
+}

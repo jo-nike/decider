@@ -1,0 +1,75 @@
+{
+ "date": "2026-12-21 and 22",
+ "model": "Qwen4-35B-A3B Unbound NVFP4",
+ "model_version": "1.4",
+ "server": "Basalt 0.10.0",
+ "hardware": "one RTX 5080 (16 GB), 192 GB RAM",
+ "rows": [
+  {
+   "what": "text",
+   "beside": "nothing",
+   "through": "test script",
+   "cases": 1655,
+   "seconds": {
+    "median": 0.49,
+    "p95": 1.113,
+    "worst": 7.21
+   }
+  },
+  {
+   "what": "text",
+   "beside": "one coding agent working on the same server, a decision every 5 s",
+   "through": "test script",
+   "cases": 107,
+   "seconds": {
+    "median": 0.606,
+    "p95": 1.293,
+    "worst": 1.97
+   }
+  },
+  {
+   "what": "text",
+   "beside": "one coding agent working on the same server",
+   "through": "test script",
+   "cases": 1655,
+   "seconds": {
+    "median": 0.547,
+    "p95": 1.317,
+    "worst": 8.19
+   }
+  },
+  {
+   "what": "text",
+   "beside": "one coding agent working on the same server",
+   "through": "this service, prompt p1",
+   "cases": 1655,
+   "seconds": {
+    "median": 0.502,
+    "p95": 1.289,
+    "worst": 7.48
+   }
+  },
+  {
+   "what": "text",
+   "beside": "four coding agents working on the same server",
+   "through": "test script",
+   "cases": 1655,
+   "seconds": {
+    "median": 0.905,
+    "p95": 2.831,
+    "worst": 16.76
+   }
+  },
+  {
+   "what": "images",
+   "beside": "one coding agent working on the same server",
+   "through": "this service, prompt p1",
+   "cases": 300,
+   "seconds": {
+    "median": 0.8,
+    "p95": 1.83,
+    "worst": 3.92
+   }
+  }
+ ]
+}

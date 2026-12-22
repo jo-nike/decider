@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# fetched when needed: COCO's photos, Clef's tokenizer
+images/val2017/
+third_party/
+# your own runs
+*.answers.jsonl
+generated/

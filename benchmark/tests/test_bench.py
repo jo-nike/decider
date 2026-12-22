@@ -1,0 +1,123 @@
+"""The small scorer and runner, and that the published totals follow from the published answers."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+from bench import data
+from bench.cli import recount
+from bench.run import Client, ask_image, ask_text, run
+from bench.score import right, score_images, score_text
+
+NOUL = {"type": "noul", "instructions": "Late?"}
+CHOICE = {"type": "choice", "instructions": "Which?", "criteria": {"b": "", "a": "", "c": ""}}
+SCORE = {"type": "score", "instructions": "How bad?", "criteria": ["fine", "poor", "bad"]}
+
+
+def choice(name: str, **probs: float) -> dict:
+    return {"type": "choice", "choice": name, "probabilities": probs}
+
+
+def score(value: float, *probs: float) -> dict:
+    return {"type": "score", "score": value, "probabilities": {str(i): p for i, p in enumerate(probs)}}
+
+
+@pytest.mark.parametrize(
+    ("question", "gold", "answer", "expected"),
+    [
+        (NOUL, True, {"type": "noul", "noul": 0.5}, True),
+        (NOUL, False, {"type": "noul", "noul": 0.5}, False),
+        (NOUL, False, {"type": "noul", "noul": 0.49}, True),
+        (NOUL, True, {"type": "noul", "noul": 1.2}, False),
+        (NOUL, True, {"type": "choice", "noul": 0.9}, False),
+        (NOUL, True, None, False),
+        (CHOICE, "a", choice("a", a=0.6, b=0.3, c=0.1), True),
+        (CHOICE, "a", choice("b", a=0.6, b=0.3, c=0.1), False),  # names another option than its own best
+        (CHOICE, "b", choice("b", a=0.4, b=0.4, c=0.2), True),  # a tie goes to the named option
+        (CHOICE, "a", choice("a", a=0.9, b=0.1), False),  # an option is missing
+        (CHOICE, "a", choice("a", a=0.9, b=0.3, c=0.1), False),  # does not add up to 1
+        (SCORE, 2, score(1.7, 0.1, 0.1, 0.8), True),
+        (SCORE, 1, score(1.2, 0.0, 0.5, 0.5), True),  # a tie goes to the level nearest the expected score
+        (SCORE, 0, score(1.7, 0.1, 0.1, 0.8), False),
+    ],
+)
+def test_grading(question, gold, answer, expected):
+    assert right(question, {"answer": gold}, answer) is expected
+
+
+def test_a_tolerance_counts_in_levels():
+    assert right(SCORE, {"answer": 1, "tolerance": 1}, score(1.7, 0.1, 0.1, 0.8))
+
+
+@pytest.fixture
+def server():
+    """Says yes with 0.9 and takes the first option. The second request fails once, the state "broken" always."""
+    seen = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.append(body)
+            status, reply = 200, {"answers": {}}
+            if len(seen) == 2:
+                status = 529
+            elif body["state"] == "broken":
+                status = 422
+            for name, q in body["questions"].items():
+                if q["type"] == "noul":
+                    reply["answers"][name] = {"type": "noul", "noul": 0.9}
+                else:
+                    first, *rest = q["criteria"]
+                    reply["answers"][name] = choice(first, **{first: 1.0}, **dict.fromkeys(rest, 0.0)) | {
+                        "confidence": 1.0
+                    }
+            out = json.dumps(reply).encode()
+            self.send_response(status)
+            self.send_header("Retry-After", "0")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+    http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{http.server_address[1]}/v1/systemone", seen
+    http.shutdown()
+
+
+def case(name: str, state: str) -> dict:
+    return {"id": name, "split": "test", "regime": "fair", "meta": {"category": "G00_x"},
+            "request": {"state": state, "questions": {"late": NOUL, "which": CHOICE}},
+            "gold": {"late": {"answer": True}, "which": {"answer": "a"}}}  # fmt: skip
+
+
+def test_a_run_goes_on_where_it_stopped(server, tmp_path):
+    url, seen = server
+    cases, out = [case("one", "x"), case("two", "broken"), case("three", "y")], tmp_path / "a.jsonl"
+    done = run(cases, lambda c: c["id"], ask_text(Client(url, "m")), out, 1)
+    assert set(done) == {"one", "three"} and len(seen) == 4 and seen[0]["model"] == "m"
+    cases[1]["request"]["state"] = "mended"
+    done = run(cases, lambda c: c["id"], ask_text(Client(url, "m")), out, 1)
+    assert set(done) == {"one", "two", "three"} and len(seen) == 5
+    totals = score_text(cases, done)["fair"]
+    assert totals["questions"] == [3, 6] and totals["cases"] == [0, 3] and totals["types"]["noul"] == [3, 3]
+
+
+def test_an_image_is_sent_and_scored(server, tmp_path):
+    url, seen = server
+    image = next(i for i in data.image_questions() if i["group"] == "receipt")
+    done = run([image], lambda i: i["file"], ask_image(Client(url, None)), tmp_path / "a.jsonl", 1)
+    reference = seen[0]["state"]["image"]
+    assert seen[0]["assets"][reference]["data_base64"].startswith("/9j/") and "model" not in seen[0]
+    assert score_images([image], done)["drawn"]["questions"][1] == 3
+
+
+PUBLISHED = sorted(f for test in ("fresh10k", "images") for f in (data.RESULTS / test).glob("*.json"))
+
+
+@pytest.mark.parametrize("file", PUBLISHED, ids=lambda f: f"{f.parent.name}-{f.stem}")
+def test_published_totals_follow_from_the_answers(file):
+    assert json.loads(file.read_text())["totals"] == json.loads(json.dumps(recount(file)))

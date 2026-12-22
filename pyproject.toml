@@ -28,6 +28,7 @@ dev = ["pytest>=8.3", "ruff>=0.9", "ty>=0.0.1a1"]
 
 [tool.ruff]
 line-length = 110
+extend-exclude = ["benchmark"]  # copied from another repository, which checks it
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

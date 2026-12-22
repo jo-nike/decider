@@ -35,6 +35,23 @@ jobs:
       - run: uv run ty check src
       - run: uv run pytest
 
+  # The published cases, images and totals are what the published code makes.
+  benchmark:
+    runs-on: ubuntu-nosock
+    container:
+      image: ghcr.io/catthehacker/ubuntu:act-latest
+    defaults:
+      run:
+        working-directory: benchmark
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: benchmark/uv.lock
+      - run: uv sync --locked
+      - run: uv run pytest
+
   image:
     if: github.ref == 'refs/heads/main'
     needs: test
