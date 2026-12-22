@@ -7,8 +7,8 @@ requires-python = ">=3.13"
 dependencies = ["httpx>=0.28"]
 
 [project.optional-dependencies]
-generate = ["pydantic>=2.9", "tokenizers>=0.20"]  # make new text cases; tokenizers only for family "needle"
-draw = ["pillow==12.3.0", "matplotlib==3.11.2"]  # draw new images; these versions draw ours byte for byte
+generate = ["pydantic>=2.9", "tokenizers>=0.20,<1"]  # make new text cases; tokenizers, before 1.0, only for family "needle"
+draw = ["pillow==13.0.0", "matplotlib==3.11.2"]  # draw new images; these versions draw ours byte for byte
 
 [project.scripts]
 bench = "bench.cli:main"
@@ -21,7 +21,7 @@ build-backend = "hatchling.build"
 packages = ["src/bench", "src/s1bench"]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "pydantic>=2.9", "tokenizers>=0.20", "pillow==12.3.0", "matplotlib==3.11.2"]
+dev = ["pytest>=8.3", "pydantic>=2.9", "tokenizers>=0.20,<1", "pillow==13.0.0", "matplotlib==3.11.2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
